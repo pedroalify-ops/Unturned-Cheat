@@ -1,0 +1,107 @@
+#ifndef DRIVER_H
+#define DRIVER_H
+
+#include <ntddk.h>
+#include <wdf.h>
+#include <windef.h>
+#include <ntimage.h>
+
+
+#define DEVICE_NAME L"\\Device\\UnturnedKernel"
+#define SYMLINK_NAME L"\\??\\UnturnedKernel"
+
+
+#define IOCTL_READ_MEMORY       CTL_CODE(FILE_DEVICE_UNKNOWN, 0x800, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_WRITE_MEMORY      CTL_CODE(FILE_DEVICE_UNKNOWN, 0x801, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_GET_KPCR          CTL_CODE(FILE_DEVICE_UNKNOWN, 0x802, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_GET_SYSCALL_TABLE CTL_CODE(FILE_DEVICE_UNKNOWN, 0x803, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_GET_PROCESS_PID   CTL_CODE(FILE_DEVICE_UNKNOWN, 0x804, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_OPEN_PROCESS      CTL_CODE(FILE_DEVICE_UNKNOWN, 0x805, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_INJECT_MEMORY     CTL_CODE(FILE_DEVICE_UNKNOWN, 0x806, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_CREATE_THREAD     CTL_CODE(FILE_DEVICE_UNKNOWN, 0x807, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_HIDE_DRIVER       CTL_CODE(FILE_DEVICE_UNKNOWN, 0x808, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_RESOLVE_SYSCALL   CTL_CODE(FILE_DEVICE_UNKNOWN, 0x809, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_SAFE_WRITE        CTL_CODE(FILE_DEVICE_UNKNOWN, 0x80A, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_SCAN_SIGNATURE    CTL_CODE(FILE_DEVICE_UNKNOWN, 0x80B, METHOD_BUFFERED, FILE_ANY_ACCESS)
+
+
+typedef struct _MEMORY_REQUEST {
+    ULONG ProcessId;
+    PVOID Address;
+    PVOID Buffer;
+    SIZE_T Size;
+} MEMORY_REQUEST, *PMEMORY_REQUEST;
+
+typedef struct _PROCESS_REQUEST {
+    CHAR ImageName[256];
+    ULONG ProcessId;
+    HANDLE ProcessHandle;
+} PROCESS_REQUEST, *PPROCESS_REQUEST;
+
+typedef struct _INJECT_REQUEST {
+    ULONG ProcessId;
+    PVOID Address;
+    PVOID Buffer;
+    SIZE_T Size;
+    ULONG Protection;
+} INJECT_REQUEST, *PINJECT_REQUEST;
+
+typedef struct _THREAD_REQUEST {
+    ULONG ProcessId;
+    PVOID StartAddress;
+    PVOID Argument;
+    HANDLE ThreadHandle;
+} THREAD_REQUEST, *PTHREAD_REQUEST;
+
+typedef struct _SYSCALL_REQUEST {
+    CHAR FunctionName[128];
+    PVOID Address;
+} SYSCALL_REQUEST, *PSYSCALL_REQUEST;
+
+typedef struct _SIGNATURE_REQUEST {
+    ULONG ProcessId;
+    PVOID StartAddress;
+    SIZE_T ScanSize;
+    UCHAR Pattern[256];
+    CHAR Mask[256];
+    PVOID ResultAddress;
+} SIGNATURE_REQUEST, *PSIGNATURE_REQUEST;
+
+
+extern PDEVICE_OBJECT g_DeviceObject;
+extern UNICODE_STRING g_DeviceName;
+extern UNICODE_STRING g_SymlinkName;
+
+
+
+NTSTATUS KernelReadMemory(ULONG ProcessId, PVOID Address, PVOID Buffer, SIZE_T Size);
+NTSTATUS KernelWriteMemory(ULONG ProcessId, PVOID Address, PVOID Buffer, SIZE_T Size);
+NTSTATUS SafeWriteMemory(ULONG ProcessId, PVOID Address, PVOID Buffer, SIZE_T Size);
+PVOID BufferPoolAlloc(SIZE_T Size);
+VOID BufferPoolFree(PVOID Buffer);
+
+
+NTSTATUS InitializeSyscalls(VOID);
+PVOID ResolveSyscallByName(CONST CHAR* FunctionName);
+PVOID GetSystemCallTable(VOID);
+
+
+NTSTATUS InitializeEvasion(PDRIVER_OBJECT DriverObject);
+NTSTATUS HideDriver(PDRIVER_OBJECT DriverObject);
+VOID CleanupEvasion(VOID);
+
+
+NTSTATUS FindProcessByImageName(CONST CHAR* ImageName, PULONG ProcessId);
+NTSTATUS OpenProcessByPid(ULONG ProcessId, PHANDLE ProcessHandle);
+PVOID GetProcessPEB(PEPROCESS Process);
+
+
+NTSTATUS ScanSignature(ULONG ProcessId, PVOID StartAddress, SIZE_T ScanSize, 
+                       CONST UCHAR* Pattern, CONST CHAR* Mask, PVOID* ResultAddress);
+
+
+NTSTATUS DispatchDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp);
+NTSTATUS DispatchCreate(PDEVICE_OBJECT DeviceObject, PIRP Irp);
+NTSTATUS DispatchClose(PDEVICE_OBJECT DeviceObject, PIRP Irp);
+
+#endif 

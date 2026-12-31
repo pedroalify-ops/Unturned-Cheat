@@ -1,0 +1,49 @@
+
+
+
+
+[Version]
+Signature="$WINDOWS NT$"
+Class=System
+ClassGuid={4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider=%ManufacturerName%
+CatalogFile=UnturnedKernel.cat
+DriverVer=12/15/2024,1.0.0.0
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+UnturnedKernel.sys  = 1,,
+
+[Manufacturer]
+%ManufacturerName%=Standard,NTamd64
+
+[Standard.NTamd64]
+%UnturnedKernel.DeviceDesc%=UnturnedKernel_Device, Root\UnturnedKernel
+
+[UnturnedKernel_Device.NT]
+CopyFiles=Drivers_Dir
+
+[Drivers_Dir]
+UnturnedKernel.sys
+
+[UnturnedKernel_Device.NT.Services]
+AddService = UnturnedKernel,%SPSVCINST_ASSOCSERVICE%, UnturnedKernel_Service_Inst
+
+[UnturnedKernel_Service_Inst]
+DisplayName    = %UnturnedKernel.SVCDESC%
+ServiceType    = 1               
+StartType      = 3               
+ErrorControl   = 1               
+ServiceBinary  = %12%\UnturnedKernel.sys
+
+[Strings]
+SPSVCINST_ASSOCSERVICE= 0x00000002
+ManufacturerName="Unturned Research Lab"
+DiskName = "UnturnedKernel Installation Disk"
+UnturnedKernel.DeviceDesc = "UnturnedKernel Device"
+UnturnedKernel.SVCDESC = "UnturnedKernel Kernel Driver"
